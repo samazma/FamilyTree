@@ -1,0 +1,37 @@
+{% load static %}<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ title|default:"تسجيل الدخول" }} | شجرة عائلة العظمة</title>
+<link rel="icon" href="{% static 'genealogy/tree.svg' %}">
+{{ form.media }}
+<link rel="stylesheet" href="{% static 'genealogy/editor.css' %}">
+<script defer src="{% static 'genealogy/editor.js' %}"></script>
+</head>
+<body>
+{% include "local/icons.html" %}
+{% block layout %}
+<aside class="sidebar">
+  <a href="{% url 'local:people' %}" class="brand"><img src="{% static 'genealogy/tree.svg' %}" alt="" width="58" height="58"><span>شجرة عائلة العظمة</span></a>
+  <nav class="tabs" aria-label="التنقل الرئيسي">
+    <a href="{% url 'local:people' %}" {% if section == "people" %}aria-current="page"{% endif %}>{% include "local/i.html" with i="people" %}الأشخاص</a>
+    <a href="{% url 'local:families' %}" {% if section == "families" %}aria-current="page"{% endif %}>{% include "local/i.html" with i="branch" %}العائلات</a>
+    <a href="{% url 'local:marriages' %}" {% if section == "marriages" %}aria-current="page"{% endif %}>{% include "local/i.html" with i="rings" %}الزيجات</a>
+  </nav>
+  <div class="botanical" aria-hidden="true"></div>
+  <div class="sidefoot">
+    <a href="{% url 'admin:index' %}" class="admin-link">{% include "local/i.html" with i="settings" %}لوحة الإدارة{% include "local/i.html" with i="external" %}</a>
+    <div class="account">
+      <span class="avatar">{% include "local/i.html" with i="user" %}</span>
+      <span class="account-name"><b dir="ltr">{{ request.user.username }}</b><small>محرّر الشجرة</small></span>
+      <form action="{% url 'local:logout' %}" method="post">{% csrf_token %}<button title="تسجيل الخروج" aria-label="تسجيل الخروج" class="icon-btn">{% include "local/i.html" with i="exit" %}</button></form>
+    </div>
+  </div>
+</aside>
+<main><div class="wrap">
+  {% for message in messages %}<div class="notice {{ message.tags }}" role="status">{{ message }}<button type="button" aria-label="إغلاق" data-dismiss>×</button></div>{% endfor %}
+  {% block content %}{% endblock %}
+</div></main>
+{% endblock %}
+</body></html>

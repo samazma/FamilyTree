@@ -1,0 +1,12 @@
+<section class="panel pedigree">
+    <div class="row-title"><h2>{% include "local/i.html" with i="layers" %}الجيل المحسوب</h2>
+    <output dir="auto" id="depth" for="id_father">{{ depth|default_if_none:"غير محدد" }}</output></div>
+    <div class="path-title">سلسلة الآباء</div>
+    <div class="path">{% for name in line %}{{ name }}{% if not forloop.last %} <span>←</span> {% endif %}{% empty %}لا يوجد أب محدد{% endfor %}</div>
+</section>
+{% if selected_father %}
+<section class="panel">
+    <h2>أبناء الأب المختار <span class="count">{{ siblings|length }}</span></h2>
+    {% include "local/children.html" with rows=siblings mark=subject_id %}
+</section>
+{% endif %}

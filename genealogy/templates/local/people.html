@@ -1,0 +1,25 @@
+{% extends "local/list.html" %}
+{% block new %}<a class="primary" href="{% url 'local:people_add' %}">{% include "local/i.html" with i="plus" %}إضافة شخص</a>{% endblock %}
+{% block hint %}ابحث بالاسم أو الأب أو العائلة أو المعرّف{% endblock %}
+{% block filters %}
+<label class="filter">{% include "local/i.html" with i="branch" %}<select name="family" aria-label="العائلة"><option value="">كل العائلات</option>{% for family in families %}<option value="{{ family.pk }}" {% if family_id == family.pk %}selected{% endif %}>{{ family.family_name }}</option>{% endfor %}</select></label>
+<label class="filter">{% include "local/i.html" with i="layers" %}<select name="depth" aria-label="الجيل"><option value="">كل الأجيال</option>{% for level in levels %}<option value="{{ level }}" {% if depth == level|stringformat:'s' %}selected{% endif %}>الجيل {{ level }}</option>{% endfor %}{% if unknown %}<option value="unknown" {% if depth == 'unknown' %}selected{% endif %}>غير محدد</option>{% endif %}</select></label>
+{% endblock %}
+{% block table %}
+<thead><tr><th>المعرّف</th><th>الاسم</th><th>الأب</th><th>العائلة</th><th>الجيل</th><th>الأبناء</th><th>الميلاد</th><th>الوفاة</th><th>إجراءات</th></tr></thead>
+<tbody>
+{% for p in page %}
+<tr>
+<td class="id">{{ p.pk }}</td>
+<td><a class="name" href="{% url 'local:people_edit' p.pk %}">{{ p.name }}</a></td>
+<td>{% if p.father and not p.father.family.hidden_flg %}<a href="{% url 'local:people_edit' p.father_id %}">{{ p.father.name }}</a>{% else %}<span class="dash">—</span>{% endif %}</td>
+<td>{{ p.family.family_name }}</td>
+<td><bdi class="level">{{ p.depth|default_if_none:"غير محدد" }}</bdi></td>
+<td>{{ p.child_count }}</td>
+<td>{{ p.birth_year|default_if_none:"—" }}</td>
+<td>{{ p.death_year|default_if_none:"—" }}</td>
+<td><div class="actions">{% if not p.female_flg %}{% include "local/add_child.html" with parent=p %}{% endif %}<a href="{% url 'local:people_edit' p.pk %}" class="icon-btn" aria-label="تعديل {{ p.name }}" title="تعديل">{% include "local/i.html" with i="edit" %}</a></div></td>
+</tr>
+{% endfor %}
+</tbody>
+{% endblock %}

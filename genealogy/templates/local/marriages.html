@@ -1,0 +1,13 @@
+{% extends "local/list.html" %}
+{% block new %}<a class="primary" href="{% url 'local:marriages_add' %}">{% include "local/i.html" with i="plus" %}إضافة زواج</a>{% endblock %}
+{% block hint %}ابحث باسم الزوج أو الزوجة أو العائلة{% endblock %}
+{% block table %}
+<thead><tr><th>المعرّف</th><th>الزوج</th><th>الزوجة</th><th>الملاحظات</th><th>إجراءات</th></tr></thead>
+<tbody>{% for m in page %}
+<tr><td class="id">{{ m.pk }}</td>
+<td><a class="name" href="{% url 'local:people_edit' m.husband_id %}">{{ m.husband.name }} {{ m.husband.family.family_name }}</a> <small>({{ m.husband_id }})</small></td>
+<td><a class="name" href="{% url 'local:people_edit' m.wife_id %}">{{ m.wife.name }} {{ m.wife.family.family_name }}</a> <small>({{ m.wife_id }})</small></td>
+<td>{{ m.notes|default:"—"|truncatechars:48 }}</td>
+<td><a class="small-action" href="{% url 'local:marriages_edit' m.pk %}">{% include "local/i.html" with i="edit" %}تعديل</a></td>
+</tr>{% endfor %}</tbody>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% if rows %}
+<div class="child-labels"><span>الاسم</span><span>الترتيب</span></div>
+<div class="child-list">
+{% for child in rows %}
+<div class="child">
+  {% if mark == child.pk %}<strong>{{ child.name }} <small>السجل الحالي</small></strong>
+  {% else %}<a href="{% url 'local:people_edit' child.pk %}">{{ child.name }} <small dir="ltr">#{{ child.pk }}</small></a>{% endif %}
+  <span>{{ child.sibling_order|default_if_none:"—" }}</span>
+</div>
+{% endfor %}
+</div>
+{% else %}<p class="hint">لا يوجد أبناء مسجّلون.</p>{% endif %}

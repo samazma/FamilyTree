@@ -1,0 +1,63 @@
+<div class="edit-grid">
+  <div class="primary-fields">
+    <section class="panel">
+      <h2>{% include "local/i.html" with i="user" %}البيانات الأساسية</h2>
+      <div class="grid">
+        {% include 'local/field.html' with f=form.name %}
+        <div class="field"><div class="row-title">
+          <label for="id_family">العائلة</label>
+          <label class="toggle">{{ form.show_hidden }}<span>{% include "local/i.html" with i="eye" %}إظهار العائلات المخفية</span></label>
+        </div>{{ form.family }}{{ form.family.errors }}{{ form.show_hidden.errors }}</div>
+        <div class="field"><span>الجنس</span>{{ form.female_flg }}{{ form.female_flg.errors }}</div>
+        {% include 'local/field.html' with f=form.sibling_order %}
+        {% include 'local/field.html' with f=form.father %}
+        {% include 'local/field.html' with f=form.mother %}
+      </div>
+      {{ form.father.help_text|safe }}
+      {% if form.confirm_root_father %}
+      <div class="root-confirm" data-original="{{ form.initial.father|default_if_none:'' }}">
+        <label class="check">{{ form.confirm_root_father }} {{ form.confirm_root_father.label }}</label>
+        {{ form.confirm_root_father.errors }}
+      </div>
+      {% endif %}
+    </section>
+    <section class="panel">
+      <h2>{% include "local/i.html" with i="calendar" %}الميلاد والوفاة</h2>
+      <div class="grid">
+        {% include 'local/field.html' with f=form.birth_year %}
+        {% include 'local/field.html' with f=form.birth_hijri %}
+        {% include 'local/field.html' with f=form.death_year %}
+        {% include 'local/field.html' with f=form.death_hijri %}
+      </div>
+      <p class="hint">تُحوّل السنة الهجرية بحسب ١ رجب. تُحفظ السنة الميلادية فقط.</p>
+    </section>
+    <details class="panel secondary-info" {% if form.country.errors or form.city.errors or form.email_address.errors or form.home_phone.errors or form.mobile_phone.errors or form.photo.errors or form.facebook_url.errors or form.linkedin_url.errors or form.note.errors %}open{% endif %}>
+      <summary>{% include "local/i.html" with i="mail" %}العنوان والتواصل والروابط والملاحظة</summary>
+      <div class="grid">
+        {% include 'local/field.html' with f=form.country %}
+        {% include 'local/field.html' with f=form.city %}
+        {% include 'local/field.html' with f=form.home_phone %}
+        {% include 'local/field.html' with f=form.mobile_phone %}
+        {% include 'local/field.html' with f=form.email_address %}
+        {% include 'local/field.html' with f=form.photo %}
+        {% include 'local/field.html' with f=form.facebook_url %}
+        {% include 'local/field.html' with f=form.linkedin_url %}
+      </div>
+      {% include 'local/field.html' with f=form.note %}
+    </details>
+  </div>
+  <div class="relationships">
+    <div id="preview" data-person="{{ obj.pk|default:'' }}" data-url="{% url 'local:preview' %}" aria-live="polite">
+      {% include "local/lineage.html" %}
+    </div>
+    {% if obj %}
+    <section class="panel">
+      <div class="row-title">
+        <h2>الأبناء <span class="count">{{ children|length }}</span></h2>
+        {% if not obj.female_flg %}{% include 'local/add_child.html' with parent=obj %}{% endif %}
+      </div>
+      {% include "local/children.html" with rows=children %}
+    </section>
+    {% endif %}
+  </div>
+</div>

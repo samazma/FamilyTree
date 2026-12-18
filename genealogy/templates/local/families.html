@@ -1,0 +1,13 @@
+{% extends "local/list.html" %}
+{% block new %}<a class="primary" href="{% url 'local:families_add' %}">{% include "local/i.html" with i="plus" %}إضافة عائلة</a>{% endblock %}
+{% block table %}
+<thead><tr><th>المعرّف</th><th>العائلة</th><th>عدد الأشخاص</th><th>الظهور</th><th>إجراءات</th></tr></thead>
+<tbody>{% for f in page %}
+<tr>
+<td class="id">{{ f.pk }}</td>
+<td><a class="name" href="{% url 'local:families_edit' f.pk %}">{{ f.family_name }}</a></td>
+<td>{{ f.total }}</td>
+<td>{% if f.hidden_flg %}<span class="state off">مخفية</span>{% else %}<span class="state">ظاهرة</span>{% endif %}</td>
+<td><div class="actions"><form method="post" action="{% url 'local:visibility' f.pk %}">{% csrf_token %}<input type="hidden" name="version" value="{{ f.updated_at.isoformat }}"><button class="small-action">{% if f.hidden_flg %}إظهار العائلة{% else %}إخفاء العائلة{% endif %}</button></form><a href="{% url 'local:families_edit' f.pk %}" class="icon-btn" aria-label="تعديل {{ f.family_name }}" title="تعديل">{% include "local/i.html" with i="edit" %}</a></div></td>
+</tr>{% endfor %}</tbody>
+{% endblock %}

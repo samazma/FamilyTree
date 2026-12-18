@@ -1,0 +1,31 @@
+{% extends "local/base.html" %}
+{% block content %}
+<header class="page-title">
+  <div class="title"><h1>{{ title }}</h1><span class="count">{{ page.paginator.count }}</span></div>
+  {% block new %}{% endblock %}
+</header>
+<div class="paper">
+<form class="filters" method="get" role="search">
+    <div class="search">{% include "local/i.html" with i="search" %}<input type="search" aria-label="بحث" placeholder="{% block hint %}ابحث بالاسم أو المعرّف{% endblock %}" name="q" value="{{ query }}" autocomplete="off"></div>
+    {% block filters %}{% endblock %}
+    <button class="secondary" type="submit">بحث</button>
+    {% if query or family_id or depth %}<a href="{{ request.path }}" class="reset">مسح</a>{% endif %}
+</form>
+<div class="table-scroll"><table>
+{% block table %}{% endblock %}
+</table></div>
+{% if not page %}<div class="empty">{% include "local/i.html" with i="search" %}لا توجد نتائج مطابقة. <a href="{{ request.path }}">عرض الكل</a></div>{% endif %}
+{% if page %}
+<footer class="pagination">
+ <span>عرض {{ page.start_index }} إلى {{ page.end_index }} من {{ page.paginator.count }}</span>
+ <nav aria-label="صفحات النتائج">
+ {% for n in numbers %}
+ {% if n == page.paginator.ELLIPSIS %}<span>…</span>
+ {% elif n == page.number %}<b aria-current="page">{{ n }}</b>
+ {% else %}<a href="{% querystring page=n %}">{{ n }}</a>{% endif %}
+ {% endfor %}
+ </nav>
+</footer>
+{% endif %}
+</div>
+{% endblock %}

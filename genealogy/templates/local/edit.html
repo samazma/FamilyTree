@@ -1,0 +1,41 @@
+{% extends "local/base.html" %}
+{% block content %}
+<form method="post" id="record" autocomplete="off">
+  <header class="page-title">
+    <div class="title">
+      <a class="icon-btn back" href="{{ list_url }}" aria-label="العودة إلى القائمة">{% include "local/i.html" with i="back" %}</a>
+      <h1>{{ title }}</h1>
+      {% if obj %}<span class="count" dir="ltr">#{{ obj.pk }}</span>{% endif %}
+    </div>
+    <div class="actions"><a class="secondary" href="{{ list_url }}">إلغاء</a><button class="primary">{% include "local/i.html" with i="save" %}حفظ{% if obj %} التعديلات{% endif %}</button></div>
+  </header>
+  {% csrf_token %}
+  {% for hidden in form.hidden_fields %}{{ hidden }}{{ hidden.errors }}{% endfor %}
+  {% if form.errors %}<div role="alert" class="notice error">{% if form.non_field_errors %}{{ form.non_field_errors }}{% else %}راجع الحقول المبيّنة أدناه ثم أعد الحفظ.{% endif %}</div>{% endif %}
+  {% if section == "people" %}
+    {% include 'local/person.html' %}
+  {% elif section == "families" %}
+    <section class="panel simple">
+      <h2>{% include "local/i.html" with i="branch" %}بيانات العائلة</h2>
+      {% include "local/field.html" with f=form.family_name %}
+      <label class="check">{{ form.hidden_flg }} إخفاء العائلة من قائمة الأشخاص والعرض العام</label>{{ form.hidden_flg.errors }}
+    </section>
+    {% if obj %}
+      <section class="panel members">
+        <div class="row-title"><h2>أفراد العائلة <span class="count">{{ members|length }}</span></h2>
+        <a href="{% url 'local:people_add' %}?family={{ obj.pk }}" class="small-action">{% include 'local/i.html' with i='plus' %}إضافة شخص</a></div>
+        <div class="member-grid">{% for member in members %}<a href="{% url 'local:people_edit' member.pk %}">{{ member.name }}{% if member.father %} · {{ member.father.name }}{% endif %} <small dir="ltr">#{{ member.pk }}</small></a>{% empty %}لا يوجد أفراد بعد.{% endfor %}</div>
+      </section>
+    {% endif %}
+  {% else %}
+    <section class="panel simple">
+      <h2>{% include "local/i.html" with i="rings" %}بيانات الزواج</h2>
+      <div class="grid">
+        {% include 'local/field.html' with f=form.husband %}
+        {% include 'local/field.html' with f=form.wife %}
+      </div>
+      {% include 'local/field.html' with f=form.notes %}
+    </section>
+  {% endif %}
+</form>
+{% endblock %}

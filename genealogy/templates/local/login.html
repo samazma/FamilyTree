@@ -1,0 +1,12 @@
+{% extends 'local/base.html' %}{% load static %}
+{% block layout %}
+<div class="login"><form class="panel" method="post">
+    <img width="86" height="86" src="{% static 'genealogy/tree.svg' %}" alt="">
+    <h1>شجرة عائلة العظمة</h1>
+    {% csrf_token %}{{ form.non_field_errors }}
+    <input type="hidden" name="next" value="{{ next }}">
+    {% include 'local/field.html' with f=form.username %}
+    {% include 'local/field.html' with f=form.password %}
+    <button class="primary">تسجيل الدخول</button>
+</form></div>
+{% endblock %}
