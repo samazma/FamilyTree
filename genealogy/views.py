@@ -53,10 +53,13 @@ def people(request):
     rows = Person.objects.filter(family__hidden_flg=False).select_related("family", "father__family")
     family = request.GET.get("family", "")
     depth = request.GET.get("depth", "")
+    has_private_note = request.GET.get("has_private_note") == "1"
     if family:
         rows = rows.filter(family_id=identifier(family))
+    if has_private_note:
+        rows = rows.exclude(private_note="")
     available = set(levels[pk] for pk in rows.values_list("pk", flat=True) if pk in levels)
-    if depth:
+    if depth != "":
         rows = rows.filter(pk__in=[
             pk for pk, level in levels.items()
             if ("unknown" if level is None else str(level)) == depth
@@ -70,7 +73,7 @@ def people(request):
         request, rows, "people", "الأشخاص",
         families=Family.objects.filter(hidden_flg=False).order_by("family_name", "pk"),
         levels=sorted(available - {None}), unknown=None in available,
-        family_id=identifier(family), depth=depth,
+        family_id=identifier(family), depth=depth, has_private_note=has_private_note,
     )
     for person in context["page"]:
         person.depth = levels.get(person.pk)

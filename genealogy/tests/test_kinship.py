@@ -21,6 +21,17 @@ class KinshipTests(TestCase):
         self.assertEqual(kinship(7, 9, fathers), Kinship(3, [7, 5, 3], [9, 1, 4, 3]))
         self.assertEqual(depths({1: 2, 2: 3, 3: 4, 4: None})[4], -2)
 
+    def test_nine_children_share_hassan_with_descendants_of_muhammad(self):
+        # Qubadh (20) is the visible root. Hassan (1) is the generation anchor.
+        children = range(2, 11)
+        fathers = {20: None, 1: 20, **{pk: 1 for pk in children}, 11: 2, 12: 11}
+        levels = depths(fathers)
+        self.assertEqual((levels[20], levels[1]), (0, 1))
+        self.assertEqual([levels[pk] for pk in children], [2] * 9)
+        self.assertEqual(lineage(12, fathers), [12, 11, 2, 1, 20])
+        for sibling in range(3, 11):
+            self.assertEqual(kinship(sibling, 12, fathers), Kinship(1, [sibling, 1], [12, 11, 2, 1]))
+
     def test_missing_parent_breaks_connections_and_removing_anchor_disables_depths(self):
         self.assertEqual(depths({1: 8, 2: 8, 3: 2}), {1: 1, 2: None, 3: None})
         self.assertEqual(depths({2: 1, 3: 2}), {2: None, 3: None})

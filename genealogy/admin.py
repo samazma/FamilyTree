@@ -84,12 +84,25 @@ class VisibleFamilyFilter(admin.RelatedFieldListFilter):
         return bool(self.lookup_choices)
 
 
+class PrivateNoteFilter(admin.SimpleListFilter):
+    title = "الملاحظات الخاصة"
+    parameter_name = "has_private_note"
+
+    def lookups(self, request, model_admin):
+        return (("1", "مع ملاحظة خاصة"),)
+
+    def queryset(self, request, queryset):
+        if self.value() == "1":
+            return queryset.exclude(private_note="")
+        return queryset
+
+
 @admin.register(Person)
 class PersonAdmin(admin.ModelAdmin):
     form = PersonForm
     list_display = ("name", "row_id", "family", "visible_father", "gender", "birth_year", "death_year")
     list_select_related = ("family", "father__family")
-    list_filter = (("family", VisibleFamilyFilter), "female_flg")
+    list_filter = (("family", VisibleFamilyFilter), "female_flg", PrivateNoteFilter)
     search_fields = ("name", "father__name", "family__family_name", "=row_id")
     ordering = ("name", "row_id")
     readonly_fields = ("generation_display", "created_at", "updated_at")
@@ -109,11 +122,12 @@ class PersonAdmin(admin.ModelAdmin):
             },
         ),
         ("روابط التواصل", {"fields": ("facebook_url", "linkedin_url")}),
+        ("الملاحظات", {"fields": ("note", "private_note")}),
         (
             "بيانات محلية",
             {
                 "classes": ("collapse",),
-                "fields": ("country", "city", "note", "email_address", "home_phone", "mobile_phone", "photo"),
+                "fields": ("country", "city", "email_address", "home_phone", "mobile_phone", "photo"),
             },
         ),
         ("التسجيل", {"fields": ("created_at", "updated_at"), "classes": ("collapse",)}),

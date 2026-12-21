@@ -31,8 +31,8 @@
       </div>
       <p class="hint">تُحوّل السنة الهجرية بحسب ١ رجب. تُحفظ السنة الميلادية فقط.</p>
     </section>
-    <details class="panel secondary-info" {% if form.country.errors or form.city.errors or form.email_address.errors or form.home_phone.errors or form.mobile_phone.errors or form.photo.errors or form.facebook_url.errors or form.linkedin_url.errors or form.note.errors %}open{% endif %}>
-      <summary>{% include "local/i.html" with i="mail" %}العنوان والتواصل والروابط والملاحظة</summary>
+    <details class="panel secondary-info" {% if form.country.errors or form.city.errors or form.email_address.errors or form.home_phone.errors or form.mobile_phone.errors or form.photo.errors or form.facebook_url.errors or form.linkedin_url.errors %}open{% endif %}>
+      <summary>{% include "local/i.html" with i="mail" %}العنوان والتواصل والروابط</summary>
       <div class="grid">
         {% include 'local/field.html' with f=form.country %}
         {% include 'local/field.html' with f=form.city %}
@@ -43,7 +43,11 @@
         {% include 'local/field.html' with f=form.facebook_url %}
         {% include 'local/field.html' with f=form.linkedin_url %}
       </div>
-      {% include 'local/field.html' with f=form.note %}
+    </details>
+    <details class="panel secondary-info" {% if form.note.value or form.private_note.value or form.note.errors or form.private_note.errors %}open{% endif %}>
+      <summary>الملاحظات العامة والخاصة</summary>
+      {% include 'local/field.html' with f=form.note show_help=True %}
+      {% include 'local/field.html' with f=form.private_note show_help=True %}
     </details>
   </div>
   <div class="relationships">

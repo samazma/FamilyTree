@@ -9,7 +9,7 @@
     <div class="search">{% include "local/i.html" with i="search" %}<input type="search" aria-label="بحث" placeholder="{% block hint %}ابحث بالاسم أو المعرّف{% endblock %}" name="q" value="{{ query }}" autocomplete="off"></div>
     {% block filters %}{% endblock %}
     <button class="secondary" type="submit">بحث</button>
-    {% if query or family_id or depth %}<a href="{{ request.path }}" class="reset">مسح</a>{% endif %}
+    {% if query or family_id or depth or has_private_note %}<a href="{{ request.path }}" class="reset">مسح</a>{% endif %}
 </form>
 <div class="table-scroll"><table>
 {% block table %}{% endblock %}

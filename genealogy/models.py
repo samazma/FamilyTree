@@ -89,7 +89,14 @@ class Person(TreeRecord):
     )
     country = models.CharField("البلد", max_length=100, blank=True)
     city = models.CharField("المدينة", max_length=100, blank=True)
-    note = models.TextField("ملاحظة", blank=True)
+    note = models.TextField(
+        "ملاحظة عامة", blank=True,
+        help_text="للسيرة الموجزة والوصف التاريخي. لا تُصدّر إلى الشجرة حالياً.",
+    )
+    private_note = models.TextField(
+        "ملاحظة خاصة", blank=True, default="",
+        help_text="للمراجعة الداخلية وقوائم التدقيق. لا تُصدّر إلى الموقع.",
+    )
     email_address = models.EmailField("البريد الإلكتروني", blank=True)
     home_phone = models.CharField("هاتف المنزل", max_length=50, blank=True)
     mobile_phone = models.CharField("الهاتف المحمول", max_length=50, blank=True)

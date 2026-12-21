@@ -83,7 +83,7 @@ class EditorTests(TestCase):
         self.assertEqual(self.old.father_id,self.root.pk)
 
     def test_root_confirmation_and_signed_depth(self):
-        ancestor = Person.objects.create(name="سلف",family=self.b)
+        ancestor = Person.objects.create(name="قباذ", family=self.b)
         url = f"/people/{self.root.pk}/"
         form = self.client.get(url).context["form"]
         data = {"name":self.root.name,"family":self.b.pk,"father":ancestor.pk,
@@ -92,9 +92,17 @@ class EditorTests(TestCase):
         self.root.refresh_from_db()
         self.assertIsNone(self.root.father_id)
         self.assertEqual(self.client.post(url,{**data,"confirm_root_father":"on"}).status_code,302)
-        self.assertContains(self.client.get("/",{"depth":0}),ancestor.name)
-        above = self.client.get("/preview/",{"family":self.b.pk,"person_id":ancestor.pk})
-        self.assertEqual(above.json()["depth"],0)
+        filtered = self.client.get("/", {"depth": 0})
+        self.assertEqual([p.pk for p in filtered.context["page"]], [ancestor.pk])
+        self.assertContains(filtered, '<option value="0" selected>الجيل 0</option>', html=True)
+        self.assertContains(filtered, '<bdi class="level">0</bdi>', html=True)
+        zero = '<output dir="auto" id="depth" for="id_father">0</output>'
+        self.assertContains(self.client.get(f"/people/{ancestor.pk}/"), zero, html=True)
+        above = self.client.get("/preview/", {"family": self.b.pk, "person_id": ancestor.pk}).json()
+        self.assertEqual(above["depth"], 0)
+        self.assertInHTML(zero, above["html"])
+        child = self.client.get("/preview/", {"family": self.b.pk, "father": ancestor.pk}).json()
+        self.assertEqual(child["depth"], 1)
 
     def test_two_tabs_reject_stale_or_missing_version_for_all_records(self):
         for url, values, field in (

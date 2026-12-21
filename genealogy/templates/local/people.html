@@ -4,6 +4,12 @@
 {% block filters %}
 <label class="filter">{% include "local/i.html" with i="branch" %}<select name="family" aria-label="العائلة"><option value="">كل العائلات</option>{% for family in families %}<option value="{{ family.pk }}" {% if family_id == family.pk %}selected{% endif %}>{{ family.family_name }}</option>{% endfor %}</select></label>
 <label class="filter">{% include "local/i.html" with i="layers" %}<select name="depth" aria-label="الجيل"><option value="">كل الأجيال</option>{% for level in levels %}<option value="{{ level }}" {% if depth == level|stringformat:'s' %}selected{% endif %}>الجيل {{ level }}</option>{% endfor %}{% if unknown %}<option value="unknown" {% if depth == 'unknown' %}selected{% endif %}>غير محدد</option>{% endif %}</select></label>
+<label class="check">
+  <select name="has_private_note" aria-label="الملاحظات الخاصة">
+    <option value="">الملاحظات الخاصة</option>
+    <option value="1" {% if has_private_note %}selected{% endif %}>مع ملاحظة خاصة</option>
+  </select>
+</label>
 {% endblock %}
 {% block table %}
 <thead><tr><th>المعرّف</th><th>الاسم</th><th>الأب</th><th>العائلة</th><th>الجيل</th><th>الأبناء</th><th>الميلاد</th><th>الوفاة</th><th>إجراءات</th></tr></thead>
