@@ -5,6 +5,8 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, transaction
 from django.db.models import F, Q
 
+from .public_links import REFERENCE_FIELDS, validate_public_link
+
 
 class TreeRecord(models.Model):
     row_id = models.AutoField("المعرّف", primary_key=True)
@@ -91,7 +93,7 @@ class Person(TreeRecord):
     city = models.CharField("المدينة", max_length=100, blank=True)
     note = models.TextField(
         "ملاحظة عامة", blank=True,
-        help_text="للسيرة الموجزة والوصف التاريخي. لا تُصدّر إلى الشجرة حالياً.",
+        help_text="تظهر في بطاقة الشخص على الموقع العام إذا كانت عائلته ظاهرة.",
     )
     private_note = models.TextField(
         "ملاحظة خاصة", blank=True, default="",
@@ -103,6 +105,8 @@ class Person(TreeRecord):
     photo = models.CharField("مرجع الصورة", max_length=500, blank=True)
     facebook_url = models.URLField("رابط Facebook", max_length=500, blank=True)
     linkedin_url = models.URLField("رابط LinkedIn", max_length=500, blank=True)
+    wikipedia_url = models.URLField("رابط ويكيبيديا", max_length=500, blank=True)
+    bio_url = models.URLField("رابط السيرة أو المرجع", max_length=500, blank=True)
 
     class Meta:
         verbose_name = "شخص"
@@ -132,6 +136,11 @@ class Person(TreeRecord):
     def clean(self):
         super().clean()
         errors = role_errors(self.father_id, self.mother_id, "father", "mother")
+        for field in REFERENCE_FIELDS:
+            try:
+                validate_public_link(getattr(self, field), field, self.pk)
+            except ValidationError as exc:
+                errors[field] = exc
         if self.pk is not None:
             if self.female_flg:
                 if self.children_as_father.exists() or self.marriages_as_husband.exists():

@@ -1,23 +1,21 @@
 """Export the public family tree to the local website checkout."""
 import json
 import os
-import re
 import shutil
 import stat
 from contextlib import ExitStack
 from pathlib import Path
 from tempfile import TemporaryDirectory, mkdtemp
-from urllib.parse import unquote, urlsplit
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
-from django.core.validators import URLValidator
 from django.db import DatabaseError, connection
 from django.db.models import F
 
 from genealogy.kinship import ROOT_ID
 from genealogy.models import Person
+from genealogy.public_links import REFERENCE_FIELDS, validate_public_link
 
 
 UI = ("index.html", "assets/tree.css", "assets/app.js", "assets/family.js")
@@ -28,36 +26,11 @@ SHARED = ["cabinet.css", "craft.js", "fonts/amiri-LICENSE.txt", "fonts/plex-LICE
 ]
 
 
-validate_http_url = URLValidator(schemes=["http", "https"])
-# Parse the authority before looking at the query. An @ in ?ref=user@example.org
-# must never make a malformed hostname look like a username.
-_SOCIAL_AUTHORITY = re.compile(
-    r"(?:[^:@/?#]+(?::[^:@/?#]*)?@)?"
-    r"(?P<host>\[[a-f0-9:.]+\]|[a-z0-9\u00a1-\uffff.-]+)(?::[0-9]{1,5})?",
-    re.ASCII | re.IGNORECASE,
-)
-_SOCIAL_CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]")
-
-
 def public_link(value, field, row_id):
-    """Mirror socialHref in app.js. Both use checks/social_urls.json for regression tests."""
-    if value is None or value == "":
-        return None
     try:
-        if not isinstance(value, str) or re.search(r"[\s\\]|%(?![0-9a-fA-F]{2})", value):
-            raise ValueError
-        # Decode once for inspection only. Keep escaped separators and query data intact.
-        if _SOCIAL_CONTROL.search(unquote(value, errors="strict")):
-            raise ValueError
-        parts = urlsplit(value)
-        authority = _SOCIAL_AUTHORITY.fullmatch(parts.netloc)
-        if not authority or re.search(r"[\u3002\uff0e\uff61]", authority["host"]):
-            raise ValueError
-        validate_http_url(f"{parts.scheme}://{parts.netloc}")
-        _ = parts.port  # urllib rejects values outside 0..65535
-    except (ValidationError, ValueError):
-        raise CommandError(f"رابط تواصل غير صالح في الحقل {field} للشخص row_id={row_id}.") from None
-    return value
+        return validate_public_link(value, field, row_id)
+    except ValidationError as exc:
+        raise CommandError(f"{exc.messages[0]} {field} (row_id={row_id})") from None
 
 
 def tree_json():
@@ -69,15 +42,16 @@ def tree_json():
         Person.objects.filter(family__hidden_flg=False)
         .annotate(family_name=F("family__family_name"))
         .values("row_id", "name", "family_name", "father_id", "birth_year", "death_year",
-                "facebook_url", "linkedin_url", "sibling_order")
+                "facebook_url", "linkedin_url", "note", *REFERENCE_FIELDS, "sibling_order")
     )
     orders = {p["row_id"]: p.pop("sibling_order") for p in people}
     for person in people:
-        if "private_note" in person or "note" in person:
-            raise CommandError("لا يسمح بتصدير الملاحظات ضمن بيانات الشجرة.")
+        if "private_note" in person:
+            raise CommandError("لا يسمح بتصدير الملاحظة الخاصة ضمن بيانات الشجرة.")
         if person["father_id"] not in orders:
             person["father_id"] = None
-        for key in ("facebook_url", "linkedin_url"):
+        person["note"] = person["note"] or None
+        for key in ("facebook_url", "linkedin_url", *REFERENCE_FIELDS):
             person[key] = public_link(person[key], key, person["row_id"])
 
     def sort_key(person):

@@ -121,7 +121,13 @@ class PersonAdmin(admin.ModelAdmin):
                 "fields": (("birth_year", "birth_hijri"), ("death_year", "death_hijri")),
             },
         ),
-        ("روابط التواصل", {"fields": ("facebook_url", "linkedin_url")}),
+        (
+            "الروابط العامة",
+            {
+                "description": PersonForm.links_help_text,
+                "fields": ("wikipedia_url", "bio_url", "facebook_url", "linkedin_url"),
+            },
+        ),
         ("الملاحظات", {"fields": ("note", "private_note")}),
         (
             "بيانات محلية",

@@ -9,6 +9,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
+from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase
@@ -65,7 +66,7 @@ class ExportTests(TestCase):
             row_id=1, name="أَحمد", family=self.family, birth_year=1890, death_year=1960,
             facebook_url="https://www.facebook.com/example",
             linkedin_url="https://www.linkedin.com/in/example",
-            country="CANARY-country", city="CANARY-city", note="CANARY-note",
+            country="CANARY-country", city="CANARY-city", note="سيرة منشورة",
             email_address="CANARY-mail@example.org", home_phone="CANARY-home",
             mobile_phone="CANARY-mobile", photo="CANARY-photo",
         )
@@ -78,6 +79,7 @@ class ExportTests(TestCase):
             "row_id": 1, "name": "أَحمد", "family_name": "عائلة", "father_id": None,
             "birth_year": 1890, "death_year": 1960,
             "facebook_url": self.root.facebook_url, "linkedin_url": self.root.linkedin_url,
+            "note": "سيرة منشورة", "wikipedia_url": None, "bio_url": None,
         }]}
         encoded = (json.dumps(expected, ensure_ascii=False, indent=2) + "\n").encode()
         for data_only in (False, True):
@@ -121,11 +123,59 @@ class ExportTests(TestCase):
                 person, = self.data()["people"]
                 self.assertEqual(person["row_id"], self.root.pk)
                 self.assertNotIn("private_note", person)
-                self.assertNotIn("note", person)
+                self.assertEqual(person["note"], self.root.note)
                 raw = (self.tree / DATA).read_text(encoding="utf-8")
                 self.assertNotIn('"private_note"', raw)
                 self.assertNotIn(sentinel, raw)
-                self.assertNotIn(self.root.note, raw)
+                self.assertIn(self.root.note, raw)
+
+    def test_biography_and_wikipedia_are_public_without_private_notes(self):
+        self.root.wikipedia_url = "https://ar.wikipedia.org/wiki/دمشق"
+        self.root.bio_url = "https://example.org/سيرة?ref=1"
+        self.root.private_note = "CANARY-review"
+        self.root.save()
+        self.root.refresh_from_db()
+        for data_only in (True, False):
+            export(data_only=data_only)
+            person, = self.data()["people"]
+            self.assertEqual(person["wikipedia_url"], "https://ar.wikipedia.org/wiki/دمشق")
+            self.assertEqual(person["bio_url"], "https://example.org/سيرة?ref=1")
+            self.assertEqual(person["note"], "سيرة منشورة")
+            self.assertNotIn("private_note", person)
+            self.assertNotIn(b"CANARY", (self.tree / DATA).read_bytes())
+
+    def test_reference_links_checked_by_model_and_export_before_replacement(self):
+        cases = json.loads((Path(__file__).resolve().parents[2] /
+                            "public_site/checks/reference_urls.json").read_text(encoding="utf8"))
+        for pk in (103, 562):
+            Person.objects.create(row_id=pk, name="تجربة", family=self.family)
+        for pk, field, url in cases["valid"]:
+            with self.subTest(field=field, pk=pk, url=url):
+                obj = Person.objects.get(pk=pk)
+                setattr(obj, field, url)
+                obj.save()
+                export(data_only=True)
+                item = next(p for p in self.data()["people"] if p["row_id"] == pk)
+                self.assertEqual(item[field], url)
+        before = snapshot(self.site)
+        for pk, field, url in cases["invalid"]:
+            with self.subTest(field=field, pk=pk, url=url):
+                obj = Person.objects.get(pk=pk)
+                previous = getattr(obj, field)
+                setattr(obj, field, url)
+                with self.assertRaises(ValidationError) as error:
+                    obj.save()
+                self.assertIn(field, error.exception.message_dict)
+                row = Person.objects.filter(pk=pk)
+                row.update(**{field: url})  # Simulate an invalid value from a legacy source.
+                for mode in (True, False):
+                    with self.assertRaises(CommandError) as caught:
+                        export(data_only=mode)
+                    self.assertIn(field, str(caught.exception))
+                    self.assertIn(f"row_id={pk}", str(caught.exception))
+                    self.assertNotIn(url, str(caught.exception))
+                    self.assertEqual(snapshot(self.site), before)
+                row.update(**{field: previous})
 
     def test_social_urls_checked_before_replacing_any_file(self):
         cases = json.loads((Path(__file__).resolve().parents[2] /
@@ -163,7 +213,8 @@ class ExportTests(TestCase):
     def test_visibility_order_and_no_private_values(self):
         hidden = Family.objects.create(family_name="CANARY-family", hidden_flg=True)
         other = Family.objects.create(family_name="أخرى")
-        father = Person.objects.create(row_id=4, name="CANARY-father", family=hidden, father=self.root)
+        father = Person.objects.create(row_id=4, name="CANARY-father", family=hidden, father=self.root,
+                                       note="CANARY-note", bio_url="https://example.org/CANARY")
         mother = Person.objects.create(row_id=5, name="CANARY-mother", family=hidden, female_flg=True)
         Marriage.objects.create(husband=father, wife=mother, notes="CANARY-marriage")
         child = Person.objects.create(
@@ -180,6 +231,7 @@ class ExportTests(TestCase):
         self.assertEqual(people[1], {
             "row_id": 10, "name": "ابن", "family_name": "أخرى", "father_id": None,
             "birth_year": None, "death_year": None, "facebook_url": None, "linkedin_url": None,
+            "note": None, "wikipedia_url": None, "bio_url": None,
         })
         for path in self.site.rglob("*"):
             if path.is_file():

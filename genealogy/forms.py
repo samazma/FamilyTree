@@ -91,7 +91,16 @@ def hijri_field(label):
     )
 
 
+class ExplicitURLField(forms.CharField):
+    # Pass the original scheme to Person's validators. forms.URLField adds one if missing.
+    widget = forms.URLInput
+
+
 class PersonForm(VersionedForm):
+    links_help_text = (
+        "تظهر هذه الروابط على الموقع العام إذا كانت العائلة ظاهرة. "
+        "استخدم HTTPS عند إضافة رابط ويكيبيديا أو السيرة."
+    )
     female_flg = forms.TypedChoiceField(
         label="الجنس",
         choices=(("False", "ذكر"), ("True", "أنثى")),
@@ -108,6 +117,7 @@ class PersonForm(VersionedForm):
     class Meta:
         model = Person
         fields = "__all__"
+        field_classes = {"wikipedia_url": ExplicitURLField, "bio_url": ExplicitURLField}
         labels = {"birth_year": "سنة الميلاد بالميلادي", "death_year": "سنة الوفاة بالميلادي"}
 
     def __init__(self, *args, **kwargs):

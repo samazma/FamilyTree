@@ -2,8 +2,9 @@
 
 function validateRecords(data) {
   const rootFields = ['schema_version', 'root_id', 'people'];
-  const fields = ['row_id', 'name', 'family_name', 'father_id', 'birth_year', 'death_year',
+  const legacyFields = ['row_id', 'name', 'family_name', 'father_id', 'birth_year', 'death_year',
                   'facebook_url', 'linkedin_url'];
+  const fields = [...legacyFields, 'note', 'wikipedia_url', 'bio_url'];
   const matches = (record, keys) => record !== null && typeof record === 'object' &&
     !Array.isArray(record) && Object.keys(record).length === keys.length &&
     keys.every(key => Object.hasOwn(record, key));
@@ -15,7 +16,10 @@ function validateRecords(data) {
 
   const fathers = new Map();
   for (const p of data.people) {
-    if (!matches(p, fields) || !Number.isSafeInteger(p.row_id) || fathers.has(p.row_id) ||
+    // Allow the previous v1 payload while the client and data update separately.
+    if ((!matches(p, fields) && !matches(p, legacyFields)) ||
+        (p.note != null && typeof p.note !== 'string') ||
+        !Number.isSafeInteger(p.row_id) || fathers.has(p.row_id) ||
         !isName(p.name) || !isName(p.family_name) ||
         !isYear(p.birth_year) || !isYear(p.death_year)) {
       throw new TypeError('Invalid person');
@@ -63,13 +67,173 @@ function socialHref(value) {
   }
 }
 
+function referenceHref(value, field, rowId) {
+  const href = socialHref(value);
+  if (!href || [...value].length > 500) return null;
+  const url = new URL(href);
+  const inherited = field === 'bio_url' && rowId === 562 &&
+    value === 'http://www.albabtainpoeticprize.org/Encyclopedia/poet/1842.htm';
+  if ((!inherited && url.protocol !== 'https:') || /^https?:\/\/[^/?#]*@/i.test(value)) return null;
+  const host = url.hostname.replace(/\.$/, '');
+  if (field === 'wikipedia_url' && host !== 'wikipedia.org' && !host.endsWith('.wikipedia.org')) return null;
+  return href;
+}
+
+// Keep the offline email in the same format as functions/api/report.js.
+function reportText(report) {
+  const human = [
+    'بلاغ عن بطاقة في شجرة آل العظَمة',
+    `رقم البطاقة: ${report.row_id}`,
+    `الاسم: ${report.person_name}`,
+    `الأب: ${report.father_name || '—'}`,
+    `رابط البطاقة: ${report.person_url}`,
+    `نوع البلاغ: ${report.report_type}`,
+    `اسم المرسل: ${report.reporter_name || '—'}`,
+    `للتواصل: ${report.reporter_contact || '—'}`,
+    `وقت الإرسال: ${report.submitted_at}`,
+    '', 'تفاصيل التصحيح', report.message,
+  ].join('\n');
+  // Only the delimiters below are literal. JSON.parse restores even quoted markers.
+  const marker = /---(?=(?:BEGIN|END)-REPORT-JSON---)/g;
+  return [
+    human.replace(marker, '—'), '',
+    '---BEGIN-REPORT-JSON---',
+    JSON.stringify(report, null, 2).replace(marker, '\\u002d--'),
+    '---END-REPORT-JSON---',
+  ].join('\n');
+}
+
+function reportDialog() {
+  const dialog = document.getElementById('report-dialog');
+  const find = selector => dialog.querySelector(selector);
+  const form = find('#report-form');
+  const fields = form.elements;
+  const message = fields.namedItem('message');
+  const send = find('#report-send');
+  const done = find('#report-done');
+  const failure = find('#report-failure');
+  const mail = find('#report-mail');
+  const status = find('#report-status');
+  let card, request, fallbackText;
+
+  function busy(sending) {
+    form.setAttribute('aria-busy', String(sending));
+    find('fieldset').disabled = send.disabled = sending;
+    send.textContent = sending ? 'جارٍ إرسال البلاغ…' : 'إرسال البلاغ';
+  }
+
+  function clearFallback() {
+    failure.hidden = true;
+    mail.removeAttribute('href');
+    fallbackText = '';
+    status.textContent = '';
+  }
+
+  function edit() {
+    clearFallback();
+    message.setCustomValidity('');
+    find('#report-limit').textContent = message.value.length + ' / ' + message.maxLength;
+  }
+
+  function close() {
+    request?.abort();
+    request = null;
+    dialog.close();
+    form.reset();
+    clearFallback();
+    card = null;
+  }
+
+  function fallback(report) {
+    const subject = `[Alazma-Tree #${report.row_id}] ${report.report_type}: ${report.person_name}`;
+    fallbackText = reportText({...report, submitted_at: new Date().toISOString()});
+    mail.href = 'mailto:tree@alazma.org?subject=' + encodeURIComponent(subject) +
+      '&body=' + encodeURIComponent(fallbackText.replace(/\r?\n/g, '\r\n'));
+    failure.hidden = false;
+    mail.focus({preventScroll: true});
+    failure.scrollIntoView({block: 'nearest'});
+  }
+
+  find('#report-copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(fallbackText);
+      status.textContent = 'نُسخ نص البلاغ.';
+    } catch {
+      status.textContent = 'تعذّر النسخ التلقائي. افتح رابط البريد لإرسال البلاغ.';
+    }
+  };
+  find('#report-close').onclick = find('#report-finish').onclick = close;
+  dialog.oncancel = event => { event.preventDefault(); close(); };
+  addEventListener('hashchange', () => { if (dialog.open) close(); });
+  form.oninput = edit;
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (request || !card) return;
+    if (!message.value.trim()) {
+      message.setCustomValidity('اكتب تفاصيل التصحيح قبل الإرسال.');
+      message.reportValidity();
+      return;
+    }
+    const report = {
+      ...card, report_type: fields.report_type.value, message: message.value.trim(),
+      reporter_name: fields.reporter_name.value.trim(),
+      reporter_contact: fields.reporter_contact.value.trim()
+    };
+    const body = JSON.stringify({...report, website: fields.website.value, opened_at: Number(fields.opened_at.value)});
+    const controller = new AbortController();
+    request = controller;
+    clearFallback();
+    busy(true);
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    try {
+      const response = await fetch('/api/report', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body, signal: controller.signal, credentials: 'omit', redirect: 'error'
+      });
+      if (!response.ok || (await response.json()).ok !== true) throw new Error('Report not accepted');
+      if (request !== controller) return;
+      form.hidden = true;
+      done.hidden = false;
+      done.querySelector('h3').focus();
+    } catch {
+      if (request === controller) fallback(report);
+    } finally {
+      clearTimeout(timeout);
+      if (request === controller) {
+        request = null;
+        busy(false);
+      }
+    }
+  };
+
+  return (row_id, person_name, father_name) => {
+    const person_url = 'https://alazma.org/tree/#person/' + row_id;
+    card = {row_id, person_name, father_name, person_url};
+    find('#report-person').textContent = person_name;
+    find('#report-id').textContent = row_id;
+    find('#report-father-line').hidden = !father_name;
+    find('#report-father').textContent = father_name;
+    find('#report-url').href = find('#report-url').textContent = person_url;
+    form.hidden = false;
+    done.hidden = true;
+    form.reset();
+    fields.opened_at.value = Date.now();
+    busy(false);
+    edit();
+    dialog.showModal();
+    dialog.scrollTop = 0;
+  };
+}
+
 function FamilyReader() {
+  const openReport = reportDialog();
   const $ = s => document.querySelector(s), main = $('main'), art = cabinet;
   let tree, root, examples;
   const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const id=p=>p.row_id, name=p=>safe(p.name), label=p=>safe(tree.label(id(p))), generation=p=>tree.generation(id(p))??'غير محدد';
   const person=(p,text=name(p),cls='')=>`<a href="#person/${id(p)}" class="who ${cls}">${text}</a>`;
   const paths={
+    pen:'<path d="m15 5 4 4M4 20l4-1 12-12a2.8 2.8 0 0 0-4-4L4 15l-1 6Z"/><path d="M12 21h9"/>',
     loupe:'<circle cx="10" cy="10" r="6.7"/><path d="m15 15 6 6"/>',
     pedigree:'<circle cx="12" cy="4" r="2.8"/><path d="M12 7v8m-8 0v-4h16v4"/><circle cx="4" cy="18" r="2.6"/><circle cx="12" cy="18" r="2.6"/><circle cx="20" cy="18" r="2.6"/>',
     pair:'<circle cx="12" cy="4.5" r="2.6"/><circle cx="5" cy="19" r="2.6"/><circle cx="19" cy="19" r="2.6"/><path d="M5 16v-2Q5 11 8 11h8q3 0 3 3v2M12 7v4"/>',
@@ -84,13 +248,13 @@ function FamilyReader() {
   };
   const icon=key=>`<svg aria-hidden="true" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">${paths[key]}</svg>`;
   const siteHome = '<a class="siteHome" href="/">الرئيسية</a>';
-  const mast=page=>`<header><a class="signature" href="#home">${art.flower}آل العَظَمة</a>
+  const mast=page=>`<header><a class="signature" href="#home">${art.flower}آل العظَمة</a>
     <nav aria-label="التصفّح">${siteHome}<a href="#home" aria-label="بحث">${icon('loupe')}<span>بحث</span></a>
     <a href="#kin" ${['kin','result'].includes(page)?'aria-current="page"':''}>القرابة</a>
     <a href="#tree" ${['generation','tree','branch'].includes(page)?'aria-current="page"':''}>الشجرة</a></nav></header>`;
   function render(page,title,html){
     const home=page==='home';
-    document.title=home?'شجرة عائلة العظمة':title+' | آل العظمة';
+    document.title=home?'شجرة عائلة العظَمة':title+' | آل العظَمة';
     document.body.className=home?'open':'reading';
     main.dataset.page=page;
     if (!tree?.people.length) {
@@ -109,7 +273,7 @@ function FamilyReader() {
     render('home','',`<section class="welcome">
       ${siteHome}
       ${art.finial}
-      <h1><span>شجرة عائلة</span><strong>العَظَمة</strong></h1>
+      <h1><span>شجرة عائلة</span><strong>العظَمة</strong></h1>
       <div class="city"><i></i>دمشق<i></i></div>
       <div class="entry">${input('ابحث عن اسم في العائلة')}
       ${examples.length?`<div class="examples"><span>جرّب</span>${examples.map(p=>person(p,label(p))).join(art.pearl)}</div>`:''}</div>
@@ -221,11 +385,14 @@ function FamilyReader() {
     if(p.birth_year&&p.death_year)text=`<bdi dir="ltr">${p.birth_year} – ${p.death_year}</bdi> م`;
     else if(p.birth_year)text='الميلاد '+p.birth_year+' م';
     else if(p.death_year)text='الوفاة '+p.death_year+' م';
-    const socials=[['facebook_url','Facebook'],['linkedin_url','LinkedIn']].map(([field,title])=>{
-      const href = socialHref(p[field]);
+    const links=[
+      ['facebook_url','Facebook',socialHref], ['linkedin_url','LinkedIn',socialHref],
+      ['wikipedia_url','ويكيبيديا',referenceHref], ['bio_url','السيرة أو المرجع',referenceHref]
+    ].map(([field,title,validate])=>{
+      const href = validate(p[field],field,id(p));
       return href ? `<a href="${safe(href)}" target="_blank" rel="noopener noreferrer">${title}</a>` : '';
     }).join('');
-    return `<div class="facts">${generationLink(p)}${text?art.pearl+'<span>'+text+'</span>':''}${socials}</div>`;
+    return `<div class="facts">${generationLink(p)}${text?art.pearl+'<span>'+text+'</span>':''}${links}</div>`;
   }
   function relatives(title,rows){
     return `<section class="relations"><h2>${title} <span>${rows.length}</span></h2>${rows.length?'<div>'+rows.map(p=>person(p)).join('')+'</div>':'<p class="note">لا توجد أسماء متاحة.</p>'}</section>`;
@@ -237,14 +404,19 @@ function FamilyReader() {
       ${art.finial}
       <h1>${label(p)}</h1>
       ${facts(p)}
-      <nav class="moves"><a href="#kin/${id(p)}">${icon('pair')}احسب القرابة</a><a href="#branch/${id(p)}">${icon('tree')}اعرض الفرع</a></nav>
+      <nav class="moves"><a href="#kin/${id(p)}">${icon('pair')}احسب القرابة</a><a href="#branch/${id(p)}">${icon('tree')}اعرض الفرع</a>
+        <button type="button" class="report-open" aria-haspopup="dialog" aria-controls="report-dialog">${icon('pen')}الإبلاغ عن خطأ</button>
+      </nav>
       </div>
       <div class="leaves">
         <section class="descent"><h2>الأب وسلسلة النسب</h2>
           <p class="lineage">${names||'اسم الأب غير متاح.'}</p>
+          ${p.note?.trim() ? `<section class="relations biography"><h2>نبذة</h2>
+            <p class="lineage"><span dir="auto">${safe(p.note).replace(/\r?\n/g,'<br>')}</span></p></section>` : ''}
         </section>
         <div>${line.length?relatives('الإخوة من جهة الأب',tree.siblings(id(p))):''}${relatives('الأبناء',tree.children(id(p)))}</div>
       </div>`);
+    $('.report-open').onclick = () => openReport(id(p), tree.label(id(p)), line[0]?.name || '');
   }
   function indexPage(){
     render('index','فهرس الأسماء',`<section class="directory"><h1>فهرس الأسماء</h1>${input('الاسم أو الرقم')}</section>`);
@@ -505,7 +677,7 @@ function FamilyReader() {
   }
   async function loadRecords() {
     render('loading', 'سجلّ العائلة',
-      '<section class="info"><h1>شجرة عائلة العظمة</h1><p role="status">جارٍ تحميل السجلّ…</p></section>');
+      '<section class="info"><h1>شجرة عائلة العظَمة</h1><p role="status">جارٍ تحميل السجلّ…</p></section>');
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 15000);
     let data;

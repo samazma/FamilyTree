@@ -31,8 +31,8 @@
       </div>
       <p class="hint">تُحوّل السنة الهجرية بحسب ١ رجب. تُحفظ السنة الميلادية فقط.</p>
     </section>
-    <details class="panel secondary-info" {% if form.country.errors or form.city.errors or form.email_address.errors or form.home_phone.errors or form.mobile_phone.errors or form.photo.errors or form.facebook_url.errors or form.linkedin_url.errors %}open{% endif %}>
-      <summary>{% include "local/i.html" with i="mail" %}العنوان والتواصل والروابط</summary>
+    <details class="panel secondary-info" {% if form.country.errors or form.city.errors or form.email_address.errors or form.home_phone.errors or form.mobile_phone.errors or form.photo.errors %}open{% endif %}>
+      <summary>{% include "local/i.html" with i="mail" %}العنوان وبيانات التواصل المحلية</summary>
       <div class="grid">
         {% include 'local/field.html' with f=form.country %}
         {% include 'local/field.html' with f=form.city %}
@@ -40,6 +40,14 @@
         {% include 'local/field.html' with f=form.mobile_phone %}
         {% include 'local/field.html' with f=form.email_address %}
         {% include 'local/field.html' with f=form.photo %}
+      </div>
+    </details>
+    <details class="panel secondary-info" {% if form.wikipedia_url.value or form.bio_url.value or form.wikipedia_url.errors or form.bio_url.errors or form.facebook_url.errors or form.linkedin_url.errors %}open{% endif %}>
+      <summary>{% include "local/i.html" with i="external" %}الروابط العامة</summary>
+      <p class="hint">{{ form.links_help_text }}</p>
+      <div class="grid">
+        {% include 'local/field.html' with f=form.wikipedia_url %}
+        {% include 'local/field.html' with f=form.bio_url %}
         {% include 'local/field.html' with f=form.facebook_url %}
         {% include 'local/field.html' with f=form.linkedin_url %}
       </div>

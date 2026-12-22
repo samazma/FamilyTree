@@ -58,7 +58,8 @@ def verify_public(root, db=DB):
             )
             SELECT c.row_id, c.name, c.family_name, dad.row_id AS father_id,
                    c.birth_year, c.death_year, NULLIF(c.facebook_url, '') AS facebook_url,
-                   NULLIF(c.linkedin_url, '') AS linkedin_url
+                   NULLIF(c.linkedin_url, '') AS linkedin_url, NULLIF(c.note, '') AS note,
+                   NULLIF(c.wikipedia_url, '') AS wikipedia_url, NULLIF(c.bio_url, '') AS bio_url
             FROM visible c LEFT JOIN visible dad ON dad.row_id = c.father_id
             ORDER BY dad.row_id,
                      CASE WHEN dad.row_id IS NULL THEN c.row_id END,
@@ -180,8 +181,9 @@ def cache_families(database):
             """, (f"أسرة تجريبية {len(families) + 1}",)).lastrowid
             conn.execute("""
                 INSERT INTO genealogy_person(created_at, updated_at, family_id, name, female_flg,
-                    country, city, note, email_address, home_phone, mobile_phone, photo, facebook_url, linkedin_url)
-                VALUES (CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, ?, 'اسم تجريبي', 0, '', '', '', '', '', '', '', '', '')
+                    country, city, note, private_note, email_address, home_phone, mobile_phone, photo,
+                    facebook_url, linkedin_url, wikipedia_url, bio_url)
+                VALUES (CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, ?, 'اسم تجريبي', 0, '', '', '', '', '', '', '', '', '', '', '', '')
             """, (family,))
             families.append(family)
         conn.commit()
@@ -286,7 +288,7 @@ def run_gate(temp):
         subprocess.run(["node", HERE / "interaction.cjs", url, "--isolated"], check=True, timeout=240)
     # Deliberate markers are introduced only into the temporary database copy.
     with closing(sqlite3.connect(database)) as conn:
-        conn.execute("""UPDATE genealogy_person SET note=?1, email_address=?1, mobile_phone=?1,
+        conn.execute("""UPDATE genealogy_person SET private_note=?1, email_address=?1, mobile_phone=?1,
                         photo=?1, home_phone=?1, city=?1, country=?1""", (MARK,))
         conn.execute("UPDATE genealogy_marriage SET notes=?", (MARK,))
         conn.execute("""UPDATE genealogy_person SET name=? WHERE family_id IN

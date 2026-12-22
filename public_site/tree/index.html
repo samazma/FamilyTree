@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="شجرة عائلة العظمة في دمشق، للبحث في الأنساب ومعرفة القرابة وتصفّح الأجيال.">
-<title>شجرة عائلة العظمة</title>
+<meta name="description" content="شجرة عائلة العظَمة في دمشق، للبحث في الأنساب ومعرفة القرابة وتصفّح الأجيال.">
+<title>شجرة عائلة العظَمة</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../assets/cabinet.css">
 <script defer src="../assets/craft.js"></script>
@@ -21,11 +21,63 @@
     <main tabindex="-1">
       <header><a class="siteHome" href="/">الرئيسية</a></header>
       <article class="sheet">
-        <h1>شجرة عائلة العظمة</h1>
+        <h1>شجرة عائلة العظَمة</h1>
         <noscript>فعّل جافاسكربت للبحث في سجلّ العائلة.</noscript>
       </article>
     </main>
   </div>
+  <dialog id="report-dialog" aria-labelledby="report-title" dir="rtl">
+    <div class="report-head">
+      <h2 id="report-title" tabindex="-1" autofocus>الإبلاغ عن خطأ</h2>
+      <button id="report-close" type="button" aria-label="إغلاق النافذة">×</button>
+    </div>
+    <div class="report-paper">
+      <div class="report-identity">
+        <strong id="report-person"></strong>
+        <span>بطاقة رقم <bdi id="report-id"></bdi></span>
+        <p id="report-father-line">الأب <bdi id="report-father"></bdi></p>
+        <a id="report-url" dir="ltr" target="_blank" rel="noopener"></a>
+      </div>
+      <form id="report-form" method="dialog">
+        <fieldset>
+          <label>نوع البلاغ
+            <select name="report_type" required>
+              <option>تصحيح اسم أو تاريخ</option>
+              <option>إضافة مولود أو فرع</option>
+              <option>إضافة رابط فيسبوك أو لينكدإن</option>
+              <option>ملاحظة أخرى</option>
+            </select>
+          </label>
+          <label>تفاصيل التصحيح <span class="report-limit" dir="ltr" id="report-limit">0 / 2000</span>
+            <textarea name="message" rows="4" required maxlength="2000" aria-describedby="report-limit" placeholder="ما الذي تودّ تصحيحه أو إضافته؟ اذكر المصدر إن أمكن."></textarea>
+          </label>
+          <div class="report-contact">
+            <label>اسم المُرسِل <small>(اختياري)</small>
+              <input name="reporter_name" maxlength="120" autocomplete="name" dir="auto">
+            </label>
+            <label>بريدك الإلكتروني أو رقم للتواصل <small>(اختياري)</small>
+              <input name="reporter_contact" maxlength="254" dir="auto" autocomplete="off">
+            </label>
+          </div>
+          <input type="text" name="website" hidden tabindex="-1" autocomplete="off" aria-hidden="true">
+          <input type="hidden" name="opened_at">
+        </fieldset>
+        <p class="report-hint">يصل البلاغ إلى فريق الشجرة للمراجعة. لن تظهر بيانات تواصلك على الموقع.</p>
+        <div id="report-failure" hidden>
+          <p role="alert">تعذّر إرسال البلاغ. يمكنك المحاولة مجدداً أو إرساله بالبريد الإلكتروني.</p>
+          <a id="report-mail" dir="ltr">tree@alazma.org</a>
+          <button type="button" id="report-copy">نسخ نص البلاغ</button>
+        </div>
+        <button class="enamel" type="submit" id="report-send">إرسال البلاغ</button>
+      </form>
+      <div id="report-done" hidden>
+        <h3 tabindex="-1">شكراً لمساهمتك</h3>
+        <p>أُرسل بلاغك إلى فريق شجرة آل العظَمة لمراجعته.</p>
+        <button class="enamel" type="button" id="report-finish">العودة إلى البطاقة</button>
+      </div>
+      <p id="report-status" role="status"></p>
+    </div>
+  </dialog>
 </div>
 </body>
 </html>

@@ -398,3 +398,81 @@ header nav{max-width:100%;margin-inline-start:auto}
  .inscription .facts{margin:6px auto 14px}
  .leaves{margin-top:26px}
 }
+
+/* Correction requests on a person card */
+.inscription .moves{flex-wrap:wrap;row-gap:0}
+.moves .report-open{
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;
+ color:var(--details);font-size:14px;flex-basis:100%;
+}
+.moves .report-open .icon{width:17px;height:17px}
+.moves .report-open:hover{color:var(--cream);text-decoration:underline;text-underline-offset:4px}
+@media(min-width:710px){
+ .moves .report-open{flex-basis:auto;padding-inline:12px;font-size:15px}
+}
+html:has(#report-dialog[open]){overflow:hidden}
+#report-dialog{
+ color:var(--ledger-ink);background:var(--profile-paper);border:1px solid var(--gold);
+ padding:0;margin:auto;width:min(590px,calc(100% - 24px));max-width:none;
+ max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);
+ overflow:auto;overscroll-behavior:contain;border-radius:6px;
+ box-shadow:inset 0 0 0 4px var(--parchment),inset 0 0 0 5px var(--paper-edge),0 14px 48px #1309048c;
+}
+#report-dialog::backdrop{background:#120807b5}
+.report-head{
+ position:relative;background:var(--interior-jade);color:var(--cream);
+ text-align:center;padding:12px 46px;border-bottom:3px double var(--gold);
+}
+.report-head h2,#report-done h3{font:700 1.7rem/1.4 var(--title);outline:none}
+.report-head #report-close{
+ position:absolute;inset-inline-end:7px;top:50%;transform:translateY(-50%);
+ width:44px;height:44px;color:var(--gold);font-size:1.7rem;line-height:1;
+}
+.report-head #report-close:hover{color:white}
+.report-paper{padding:14px 19px 19px}
+.report-paper :focus-visible{outline:2px solid var(--focus-light);outline-offset:2px}
+.report-identity{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:1px 10px;
+ padding-bottom:10px;margin-bottom:11px;border-bottom:1px solid var(--rule);
+ font-size:14px;overflow-wrap:anywhere;
+}
+.report-identity strong{font:700 1.48rem/1.45 var(--title);color:var(--ruby)}
+.report-identity span{justify-self:end;color:var(--guide-ink);white-space:nowrap}
+.report-identity span bdi{font-weight:600;color:var(--ruby)}
+#report-father-line{grid-column:1/-1}
+#report-father{font-weight:600}
+#report-url{grid-column:1/-1;justify-self:start;font-size:14px}
+#report-url,#report-mail,#report-copy{color:var(--jade);text-decoration:underline;text-underline-offset:3px}
+#report-form fieldset,.report-contact{display:grid;gap:10px;min-width:0;margin:0;padding:0;border:0}
+#report-form label{display:block;min-width:0;color:var(--jade);font:600 15px/1.55 var(--text)}
+#report-form small,.report-limit{color:var(--guide-ink);font-size:13px;font-weight:400}
+.report-limit{float:left}
+#report-form :is(input,select,textarea):not([hidden]){
+ display:block;min-height:44px;width:100%;min-width:0;margin-top:4px;
+ background:#fffbf1cd;color:var(--cedar);border:1px solid var(--paper-edge);border-radius:4px;
+ padding:7px 10px;font:400 16px/1.5 var(--text)
+}
+#report-form textarea{resize:vertical;min-height:92px;height:6rem}
+#report-form textarea::placeholder{color:var(--guide-ink);opacity:.92}
+#report-form .report-hint,#report-status:not(:empty){
+ color:var(--guide-ink);font-size:13px;line-height:1.6;margin:12px 0;text-align:center
+}
+#report-dialog .enamel{width:100%;min-height:48px;font-size:16px}
+#report-send:disabled{cursor:progress;opacity:.8}
+#report-failure{color:var(--ruby);text-align:center;border-top:1px solid var(--rule);padding-top:8px;margin-bottom:6px;font-size:15px}
+#report-mail,#report-copy{display:inline-flex;align-items:center;justify-content:center;min-height:44px;font-weight:600;margin-inline:6px}
+#report-done{text-align:center}
+#report-done h3{color:var(--ruby);margin-top:20px}
+#report-done p{margin:6px 0 25px}
+@media(min-width:560px){
+ .report-head{padding-block:15px}
+ .report-head h2{font-size:1.95rem}
+ .report-paper{padding:16px 30px 26px}
+ .report-identity strong{font-size:1.75rem}
+ #report-father-line{grid-column:1}
+ #report-url{grid-column:2;justify-self:end}
+ .report-contact{grid-template-columns:2fr 3fr;gap:16px}
+ #report-form fieldset{gap:14px}
+ #report-form textarea{height:7.4rem}
+ #report-form .report-hint{font-size:14px;margin:16px 0}
+}

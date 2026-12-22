@@ -13,6 +13,7 @@ const save = process.argv.includes('--screenshots');
 const isolated = process.argv.includes('--isolated');
 const reviewBranches = process.argv.includes('--branch-screenshots');
 const socialCases = require('./social_urls.json');
+const referenceCases = require('./reference_urls.json');
 const folder = path.resolve(__dirname,'../../Codex/phase3/screenshots');
 const failed = new Set(), external = new Set(), errors = new Set();
 let requests = 0;
@@ -296,7 +297,8 @@ async function failures(browser) {
   const bad=[
     'status','{',{...good,schema_version:2},{...good,people:null},{...good,root_id:null},
     {...good,people:[user,user]}, ...[{father_id:99},{father_id:1},{name:5},{birth_year:'???'},
-        {email_address:'private'},{family_name:null}].map(fields=>({...good,people:[{...user,...fields}]})),
+        {email_address:'private'},{family_name:null},{private_note:'never public'},
+        {note:3,wikipedia_url:null,bio_url:null}].map(fields=>({...good,people:[{...user,...fields}]})),
     'stalled'
   ];
   const url='http://127.0.0.1:'+server.address().port+'/tree/';
@@ -344,6 +346,26 @@ async function failures(browser) {
         list.map(a=>[a.textContent,a.href,a.rel]));
       assert.deepEqual(links,i===2?[]:[[i===0?'LinkedIn':'Facebook',validLink,'noopener noreferrer']]);
     }
+    const references=await page.evaluate(({valid,invalid})=>[
+      valid.every(([pk,field,s])=>referenceHref(s,field,pk)===new URL(s).href),
+      invalid.every(([pk,field,s])=>referenceHref(s,field,pk)===null)
+    ],referenceCases);
+    assert.deepEqual(references,[true,true]);
+    const note='<b>شاهد نصي</b> & تجربة';
+    for(const [i,fields] of [
+      {wikipedia_url:'https://ar.wikipedia.org/wiki/دمشق',bio_url:'javascript:alert(1)'},
+      {wikipedia_url:{},bio_url:'https://example.org/reference'},
+      {wikipedia_url:'https://wikipedia.org.evil.example/',bio_url:null}
+    ].entries()){
+      payload={...good,people:[{...user,note,...fields}]};
+      await page.goto(url+'?ref='+i+'#person/1');
+      await page.locator('main[data-page=person]').waitFor({timeout:5000});
+      const links=await page.locator('.facts a[target="_blank"]').evaluateAll(list=>list.map(a=>a.href));
+      assert.deepEqual(links,i===2?[]:[new URL(i===0?fields.wikipedia_url:fields.bio_url).href]);
+      assert.equal(await page.locator('.biography .lineage').textContent(),note);
+      assert.equal(await page.locator('.biography .lineage b').count(),0);
+    }
+    console.log('Reference validators, escaped notes, legacy data and independent bad links passed');
     const validation=await page.evaluate(({valid,invalid})=>[
       valid.every(s=>socialHref(s)===new URL(s).href),
       [...invalid,null,undefined,1,true,{},[],''].every(s=>socialHref(s)===null)

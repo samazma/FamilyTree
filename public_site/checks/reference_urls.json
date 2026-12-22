@@ -1,0 +1,26 @@
+{
+  "valid": [
+    [1, "wikipedia_url", "https://ar.wikipedia.org/wiki/كنان_العظمة"],
+    [1, "wikipedia_url", "HTTPS://wikipedia.org/wiki/Name"],
+    [1, "bio_url", "https://example.org/سيرة?a=b%20c#ref"],
+    [562, "bio_url", "http://www.albabtainpoeticprize.org/Encyclopedia/poet/1842.htm"]
+  ],
+  "invalid": [
+    [1, "bio_url", "http://example.org/a"],
+    [1, "wikipedia_url", "https://ar.wikipedia.org.example.org/wiki/a"],
+    [1, "wikipedia_url", "http://ar.wikipedia.org/"],
+    [1, "wikipedia_url", "https://notwikipedia.org/"],
+    [1, "wikipedia_url", "https://user@ar.wikipedia.org/"],
+    [1, "bio_url", "https://user:pass@example.org/"],
+    [1, "bio_url", "https://example.org:99999/a"],
+    [1, "bio_url", "https://example.org/%E2%80%8F"],
+    [1, "bio_url", "https://example.org/ر\u200fابط"],
+    [1, "bio_url", "https://example.org/?x=%0d"],
+    [1, "bio_url", "/example"],
+    [1, "bio_url", "javascript:alert(1)"],
+    [103, "bio_url", "http://www.kinanazmeh.com/"],
+    [1, "bio_url", "http://www.albabtainpoeticprize.org/Encyclopedia/poet/1842.htm"],
+    [562, "bio_url", "http://www.albabtainpoeticprize.org/Encyclopedia/poet/1842.htm?bad"],
+    [562, "wikipedia_url", "http://www.albabtainpoeticprize.org/Encyclopedia/poet/1842.htm"]
+  ]
+}
